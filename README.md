@@ -1,6 +1,6 @@
-# VPN Video Automation
+# Video Content Automation
 
-Проект автоматически обрабатывает исходные видео, добавляет VPN-баннер и дважды
+Проект автоматически обрабатывает исходные видео, добавляет рекламный баннер и дважды
 в день публикует по одному фрагменту в Instagram и YouTube.
 
 ## Структура
@@ -12,7 +12,7 @@ advert/
 │   └── examples/             # безопасные шаблоны без секретов
 ├── data/
 │   ├── input/                # входящие исходные видео
-│   ├── assets/               # VPN-баннер
+│   ├── assets/               # изображения и рекламные материалы
 │   ├── work/                 # очередь готовых фрагментов
 │   ├── archive/              # исходники и опубликованные ролики
 │   └── state/                # состояние расписания
@@ -39,9 +39,9 @@ cp config/examples/.env.example config/.env
 Затем:
 
 1. Укажите два времени и часовой пояс в `config/service.json`.
-2. Замените `https://example.com` на ссылку вашего VPN-сайта.
+2. Замените `https://example.com` на ссылку вашего сайта.
 3. Заполните Instagram-аккаунты в `config/accounts.json` и токены в `config/.env`.
-4. Положите рекламное изображение в `data/assets/vpn-ad.png`.
+4. Положите рекламное изображение в `data/assets/product-ad.png`.
 5. Положите исходные видео в `data/input/`.
 
 Запуск сервиса:
@@ -99,7 +99,7 @@ python3 -m venv .venv
 Нарезка без публикации:
 
 ```bash
-python3 services/publisher/app/video_ad_splitter.py input.mp4 vpn-ad.png \
+python3 services/publisher/app/video_ad_splitter.py input.mp4 product-ad.png \
   --output-dir clips
 ```
 

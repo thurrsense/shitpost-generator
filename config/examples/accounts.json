@@ -1,0 +1,21 @@
+{
+  "instagram": [
+    {
+      "name": "my_brand_account",
+      "user_id": "YOUR_INSTAGRAM_PROFESSIONAL_ACCOUNT_ID",
+      "access_token_env": "INSTAGRAM_ACCESS_TOKEN",
+      "share_to_feed": true,
+      "graph_host": "graph.facebook.com"
+    }
+  ],
+  "youtube": [
+    {
+      "name": "my_youtube_channel",
+      "token_file": "/config/youtube/my_channel_token.json",
+      "privacy_status": "public",
+      "category_id": "22",
+      "made_for_kids": false,
+      "tags": ["brand", "shorts"]
+    }
+  ]
+}

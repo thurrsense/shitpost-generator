@@ -1,0 +1,14 @@
+config/.env
+config/accounts.json
+config/service.json
+config/youtube/
+data/input/*
+data/assets/*
+data/work/*
+data/archive/*
+data/state/*
+!data/**/.gitkeep
+client_secrets*.json
+youtube_token*.json
+__pycache__/
+*.pyc

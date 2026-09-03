@@ -1,0 +1,11 @@
+services:
+  publisher:
+    build:
+      context: ./services/publisher
+    restart: unless-stopped
+    init: true
+    volumes:
+      - ./data:/data
+      - ./config:/config
+    environment:
+      TZ: Europe/Moscow

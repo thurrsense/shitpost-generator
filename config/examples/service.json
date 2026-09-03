@@ -1,0 +1,19 @@
+{
+  "timezone": "Europe/Moscow",
+  "times": ["10:00", "20:00"],
+  "input_dir": "/data/input",
+  "work_dir": "/data/work",
+  "archive_dir": "/data/archive",
+  "state_file": "/data/state/scheduler.json",
+  "ad_image": "/data/assets/product-ad.png",
+  "accounts": "/config/accounts.json",
+  "env_file": "/config/.env",
+  "publish_to": ["instagram", "youtube"],
+  "clip_duration": 60,
+  "ad_position": "bottom-right",
+  "ad_width_percent": 28,
+  "instagram_caption": "Подробнее о продукте — ссылка в профиле. {filename}",
+  "youtube_title": "{filename} — часть {part} #Shorts",
+  "youtube_description": "Подробнее о продукте: https://example.com #Shorts",
+  "youtube_comment": "Узнать больше: https://example.com"
+}

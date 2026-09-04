@@ -13,3 +13,4 @@ client_secret*.json
 youtube_token*.json
 __pycache__/
 *.pyc
+.venv

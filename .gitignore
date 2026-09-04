@@ -9,6 +9,7 @@ data/archive/*
 data/state/*
 !data/**/.gitkeep
 client_secrets*.json
+client_secret*.json
 youtube_token*.json
 __pycache__/
 *.pyc

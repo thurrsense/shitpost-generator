@@ -97,6 +97,8 @@ def post_comment(youtube, video_id: str, text: str) -> str:
 
 
 def main() -> None:
+    from googleapiclient.errors import HttpError
+
     parser = argparse.ArgumentParser(description="Публикует MP4 в YouTube.")
     parser.add_argument("clips", type=Path)
     parser.add_argument("--config", type=Path, default=Path("accounts.json"))
@@ -145,7 +147,7 @@ def main() -> None:
                         json.dumps(comments, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
                     )
                     print(f"Комментарий добавлен: {comment_id}")
-            except (RuntimeError, KeyError, OSError) as exc:
+            except (RuntimeError, KeyError, OSError, HttpError) as exc:
                 failures += 1
                 print(f"Ошибка {key}: {exc}", file=sys.stderr)
                 continue

@@ -16,6 +16,8 @@ POSITIONS = {
     "top-right": "W-w-{m}:{m}",
     "bottom-left": "{m}:H-h-{m}",
     "bottom-right": "W-w-{m}:H-h-{m}",
+    "bottom-center": "(W-w)/2:H-h-{m}",
+    "below-video": "(W-w)/2:(H+405)/2+{m}",
     "center": "(W-w)/2:(H-h)/2",
 }
 
@@ -78,6 +80,11 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--opacity", type=float, default=1.0, help="прозрачность баннера от 0 до 1 (1)"
     )
+    result.add_argument(
+        "--vertical-short",
+        action="store_true",
+        help="поместить исходное видео по центру холста 720x1280 с полями сверху и снизу",
+    )
     result.add_argument("--crf", type=int, default=20, help="качество H.264: 0–51, меньше — лучше (20)")
     result.add_argument("--preset", default="medium", help="preset кодека x264 (medium)")
     result.add_argument("--overwrite", action="store_true", help="перезаписать существующие фрагменты")
@@ -111,11 +118,25 @@ def validate(args: argparse.Namespace) -> None:
 def build_command(args: argparse.Namespace, ffmpeg: str, output_pattern: Path) -> list[str]:
     x_y = POSITIONS[args.position].format(m=args.margin)
     fraction = args.width / 100
+    if args.vertical_short:
+        base_filter = (
+            "[0:v]scale=720:1280:force_original_aspect_ratio=decrease:"
+            "force_divisible_by=2,pad=720:1280:(ow-iw)/2:(oh-ih)/2:color=black[base];"
+        )
+        banner_filter = f"[1:v]scale={round(720 * fraction)}:-1[ad];"
+        base_label = "base"
+    else:
+        base_filter = "[0:v]null[base];"
+        banner_filter = (
+            f"[1:v][base]scale2ref=w=main_w*{fraction:.6f}:h=-1[ad][base_ref];"
+        )
+        base_label = "base_ref"
     # scale2ref makes the banner width relative to the actual video resolution.
     filters = (
-        f"[1:v][0:v]scale2ref=w=main_w*{fraction:.6f}:h=-1[ad][base];"
-        f"[ad]format=rgba,colorchannelmixer=aa={args.opacity:.6f}[ad_alpha];"
-        f"[base][ad_alpha]overlay={x_y}:format=auto:shortest=1[v]"
+        base_filter
+        + banner_filter
+        + f"[ad]format=rgba,colorchannelmixer=aa={args.opacity:.6f}[ad_alpha];"
+        + f"[{base_label}][ad_alpha]overlay={x_y}:format=auto:shortest=1[v]"
     )
     keyframes = f"expr:gte(t,n_forced*{args.duration:g})"
     return [

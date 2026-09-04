@@ -19,7 +19,7 @@ def main() -> None:
             "https://www.googleapis.com/auth/youtube.force-ssl",
         ],
     )
-    credentials = flow.run_local_server(port=0)
+    credentials = flow.run_local_server(port=0, prompt="consent select_account")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(credentials.to_json(), encoding="utf-8")
     print(f"Токен сохранён: {args.output}")

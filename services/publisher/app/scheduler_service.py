@@ -79,6 +79,8 @@ class Service:
             "--width",
             str(self.config.get("ad_width_percent", 28)),
         ]
+        if self.config.get("vertical_short", False):
+            command.append("--vertical-short")
         if not run(command):
             log(f"Не удалось обработать {source.name}; повторю в следующий слот")
             return []

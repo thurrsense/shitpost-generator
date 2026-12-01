@@ -76,6 +76,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--width", type=float, default=28, help="ширина баннера в %% от ширины кадра (28)"
     )
+    result.add_argument("--max-parts", type=int, help="максимальное число полных частей")
     result.add_argument("--margin", type=int, default=24, help="отступ от края в пикселях (24)")
     result.add_argument(
         "--opacity", type=float, default=1.0, help="прозрачность баннера от 0 до 1 (1)"
@@ -103,6 +104,8 @@ def validate(args: argparse.Namespace) -> None:
         fail(f"видео не найдено: {args.video}")
     if not args.ad_image.is_file():
         fail(f"изображение не найдено: {args.ad_image}")
+    if args.max_parts is not None and args.max_parts < 1:
+        fail("--max-parts должен быть больше 0")
     if args.duration <= 0:
         fail("--duration должен быть больше 0")
     if not 1 <= args.width <= 100:
@@ -115,7 +118,9 @@ def validate(args: argparse.Namespace) -> None:
         fail("--crf должен быть от 0 до 51")
 
 
-def build_command(args: argparse.Namespace, ffmpeg: str, output_pattern: Path) -> list[str]:
+def build_command(
+    args: argparse.Namespace, ffmpeg: str, output_pattern: Path, *, start: float | None = None,
+) -> list[str]:
     x_y = POSITIONS[args.position].format(m=args.margin)
     fraction = args.width / 100
     if args.vertical_short:
@@ -139,12 +144,22 @@ def build_command(args: argparse.Namespace, ffmpeg: str, output_pattern: Path) -
         + f"[{base_label}][ad_alpha]overlay={x_y}:format=auto:shortest=1[v]"
     )
     keyframes = f"expr:gte(t,n_forced*{args.duration:g})"
+    seek = [] if start is None else ["-ss", f"{start:g}"]
+    if start is None:
+        output_options = [
+            "-force_key_frames", keyframes, "-sc_threshold", "0", "-shortest",
+            "-f", "segment", "-segment_time", f"{args.duration:g}", "-reset_timestamps", "1",
+            "-segment_format_options", "movflags=+faststart",
+        ]
+    else:
+        output_options = ["-r", "30", "-t", f"{args.duration:g}", "-movflags", "+faststart"]
     return [
         ffmpeg,
         "-hide_banner",
         "-loglevel",
         "warning",
         "-y" if args.overwrite else "-n",
+        *seek,
         "-i",
         str(args.video),
         "-loop",
@@ -169,19 +184,7 @@ def build_command(args: argparse.Namespace, ffmpeg: str, output_pattern: Path) -
         "aac",
         "-b:a",
         "192k",
-        "-force_key_frames",
-        keyframes,
-        "-sc_threshold",
-        "0",
-        "-shortest",
-        "-f",
-        "segment",
-        "-segment_time",
-        f"{args.duration:g}",
-        "-reset_timestamps",
-        "1",
-        "-segment_format_options",
-        "movflags=+faststart",
+        *output_options,
         str(output_pattern),
     ]
 
@@ -193,6 +196,10 @@ def main() -> None:
     ffprobe = executable("ffprobe")
     duration = probe_duration(ffprobe, args.video)
     expected = max(1, int((duration + args.duration - 0.000001) // args.duration))
+    if args.max_parts is not None:
+        if duration < args.max_parts * args.duration:
+            fail("видео слишком короткое для указанного числа полных частей")
+        expected = args.max_parts
     output_pattern = args.output_dir / f"{args.video.stem}_part_%03d.mp4"
 
     if not args.overwrite:
@@ -200,21 +207,34 @@ def main() -> None:
         if existing:
             fail(f"в {args.output_dir} уже есть фрагменты этого видео; используйте --overwrite")
 
-    command = build_command(args, ffmpeg, output_pattern)
+    if args.max_parts is None:
+        commands = [build_command(args, ffmpeg, output_pattern)]
+    else:
+        commands = [
+            build_command(
+                args, ffmpeg, args.output_dir / f"{args.video.stem}_part_{index:03d}.mp4",
+                start=index * args.duration,
+            )
+            for index in range(args.max_parts)
+        ]
     if args.dry_run:
         import shlex
 
-        print(shlex.join(command))
+        for command in commands:
+            print(shlex.join(command))
         return
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     print(f"Видео: {duration:.1f} с; ожидается фрагментов: {expected}")
     print(f"Результат: {args.output_dir.resolve()}")
     try:
-        subprocess.run(command, check=True)
+        for command in commands:
+            subprocess.run(command, check=True)
     except subprocess.CalledProcessError as exc:
         fail(f"FFmpeg завершился с кодом {exc.returncode}")
     created = sorted(args.output_dir.glob(f"{args.video.stem}_part_*.mp4"))
+    if args.max_parts is not None and len(created) != expected:
+        fail(f"ожидалось {expected} частей, получено {len(created)}")
     print(f"Готово: создано файлов — {len(created)}")
     if args.publish_instagram:
         publisher = Path(__file__).with_name("publish_instagram.py")

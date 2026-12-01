@@ -9,3 +9,16 @@ services:
       - ./config:/config
     environment:
       TZ: Europe/Moscow
+  generator:
+    profiles: [ai]
+    build:
+      context: .
+      dockerfile: services/generator/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: ./config/generator.env
+        required: false
+    volumes:
+      - ./data:/data
+      - ./config:/config:ro

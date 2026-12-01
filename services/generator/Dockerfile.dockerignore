@@ -1,0 +1,13 @@
+**
+!services/
+!services/generator/
+!services/generator/requirements.txt
+!services/generator/app/
+!services/generator/app/*.py
+!services/generator/skills/
+!services/generator/skills/humanizer/
+!services/generator/skills/humanizer/SKILL.md
+!services/generator/skills/humanizer/LICENSE
+!services/publisher/
+!services/publisher/app/
+!services/publisher/app/video_ad_splitter.py

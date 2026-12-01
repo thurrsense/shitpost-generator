@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persistent twice-daily video processing and publishing service."""
+"""Persistent scheduled video processing and publishing service."""
 
 from __future__ import annotations
 
@@ -43,11 +43,13 @@ class Service:
         self.env_file = Path(self.config.get("env_file", "/config/.env"))
         self.timezone = ZoneInfo(self.config.get("timezone", "UTC"))
         self.times = set(self.config.get("times", ["10:00", "20:00"]))
-        if len(self.times) != 2:
-            raise ValueError("service.json должен содержать ровно два разных времени в times")
+        if not self.times:
+            raise ValueError("Укажите хотя бы один слот публикации в times")
         for value in self.times:
             try:
-                datetime.strptime(value, "%H:%M")
+                parsed = datetime.strptime(value, "%H:%M")
+                if parsed.strftime("%H:%M") != value:
+                    raise ValueError(value)
             except ValueError as exc:
                 raise ValueError(f"некорректное время публикации: {value}") from exc
         self.slot_state = Path(self.config.get("state_file", "/data/state/scheduler.json"))
@@ -55,7 +57,13 @@ class Service:
             directory.mkdir(parents=True, exist_ok=True)
 
     def prepare_if_needed(self) -> list[Path]:
-        ready = sorted(self.work_dir.glob("*.mp4"), key=lambda p: (p.stat().st_mtime, p.name))
+        generated = self.work_dir / "generated"
+        ready = list(self.work_dir.glob("*.mp4"))
+        for batch in generated.glob("advert-*"):
+            first_part = min(batch.glob("*.mp4"), default=None)
+            if first_part:
+                ready.append(first_part)
+        ready.sort(key=lambda p: (p.stat().st_mtime, p.name))
         if ready:
             return ready
         sources = sorted(
@@ -100,14 +108,14 @@ class Service:
         ok = True
         if "instagram" in targets:
             ok = run([
-                sys.executable, str(self.root / "publish_instagram.py"), str(self.work_dir),
+                sys.executable, str(self.root / "publish_instagram.py"), str(clip.parent),
                 "--config", str(self.accounts), "--env-file", str(self.env_file),
                 "--pattern", pattern, "--caption", self.config.get("instagram_caption", "{filename}"),
-                "--yes",
+                "--use-caption-files", "--yes",
             ]) and ok
         if "youtube" in targets:
             ok = run([
-                sys.executable, str(self.root / "publish_youtube.py"), str(self.work_dir),
+                sys.executable, str(self.root / "publish_youtube.py"), str(clip.parent),
                 "--config", str(self.accounts), "--pattern", pattern,
                 "--title", self.config.get("youtube_title", "{filename} — часть {part}"),
                 "--description", self.config.get("youtube_description", "{filename}"),
@@ -134,10 +142,12 @@ class Service:
                 self.publish_one()
                 completed.add(slot)
                 completed = {item for item in completed if item[:10] >= now.date().isoformat()}
-                self.slot_state.write_text(
+                pending_state = self.slot_state.with_suffix(".tmp")
+                pending_state.write_text(
                     json.dumps({"completed_slots": sorted(completed)}, indent=2) + "\n",
                     encoding="utf-8",
                 )
+                pending_state.replace(self.slot_state)
             time.sleep(20)
 
 

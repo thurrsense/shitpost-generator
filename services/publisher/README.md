@@ -5,9 +5,11 @@
 - `app/video_ad_splitter.py` — FFmpeg-обработка и нарезка;
 - `app/publish_instagram.py` — Instagram Reels;
 - `app/publish_youtube.py` — YouTube Shorts и комментарии;
-- `app/scheduler_service.py` — очередь и два ежедневных запуска;
+- `app/scheduler_service.py` — очередь и ежедневные слоты;
 - `app/youtube_auth.py` — однократная OAuth-авторизация YouTube;
 - `Dockerfile` и `requirements.txt` — окружение сервиса.
 
-Контракт с другими сервисами простой: готовое исходное видео помещается в
-`/data/input`. Publisher сам забирает его, обрабатывает и архивирует.
+Видео в `/data/input` обрабатываются в режиме нарезки с баннером.
+AI-генератор атомарно помещает готовые наборы частей в `generated/` внутри
+`work_dir`. Планировщик публикует эти части в порядке номеров. Состояние
+доставки хранится в каталоге набора.

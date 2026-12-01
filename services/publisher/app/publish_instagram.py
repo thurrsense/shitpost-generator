@@ -151,6 +151,7 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=Path("accounts.json"))
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     parser.add_argument("--caption", default="{filename}", help="шаблон: {filename}, {part}")
+    parser.add_argument("--use-caption-files", action="store_true")
     parser.add_argument("--pattern", default="*.mp4", help="маска файлов для публикации")
     parser.add_argument("--api-version", default="v25.0")
     parser.add_argument("--delay", type=int, default=5, help="пауза между публикациями")
@@ -184,7 +185,11 @@ def main() -> None:
             if key in state:
                 print(f"Пропуск {key}: уже опубликован ({state[key]})")
                 continue
-            caption = args.caption.format(filename=clip.stem, part=part_number(clip, index))
+            caption_file = clip.with_suffix(".caption.txt")
+            if args.use_caption_files and caption_file.is_file():
+                caption = caption_file.read_text(encoding="utf-8").strip()
+            else:
+                caption = args.caption.format(filename=clip.stem, part=part_number(clip, index))
             print(f"Публикация {clip.name} → @{name}")
             try:
                 media_id = publish_reel(

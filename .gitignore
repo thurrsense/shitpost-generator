@@ -14,3 +14,7 @@ youtube_token*.json
 __pycache__/
 *.pyc
 .venv
+config/generator.json
+config/generator.env
+data/references/*
+!data/references/.gitkeep

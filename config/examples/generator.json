@@ -1,0 +1,22 @@
+{
+  "input_dir": "/data/references",
+  "output_dir": "/data/archive/generated",
+  "enqueue_for_publication": false,
+  "instagram_posts": true,
+  "analysis_model": "gemini-4-hydrogen",
+  "script_model": "gpt-5.4",
+  "video_model": "gemini-omni-1.2-flash",
+  "scene_count": 4,
+  "scene_duration": 12,
+  "product_image": null,
+  "brief": {
+    "product": "",
+    "claims": [],
+    "call_to_action": "",
+    "audience": "",
+    "market": "",
+    "language": "ru",
+    "voice_sample": "",
+    "platforms": ["Instagram Reels", "YouTube Shorts"]
+  }
+}
